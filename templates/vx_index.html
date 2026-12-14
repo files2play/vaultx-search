@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>VaultX search</title>
+<style>
+:root{--bg:#f3f6f5;--fg:#14282b;--mut:#5b7175;--box:#fff;--ac:#00756a;--hl:#ffe27a}
+[data-theme=dark]{--bg:#0e1c20;--fg:#e4efed;--mut:#8fa8a9;--box:#172a2f;--ac:#4fd1bd;--hl:#6b5a0e}
+body{font:16px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:720px;margin:auto;padding:16px}
+a{color:var(--ac);overflow-wrap:anywhere}small{color:var(--mut)}mark{background:var(--hl);color:inherit}
+input,button{font:inherit;color:inherit;background:var(--box);border:1px solid var(--mut);border-radius:6px;padding:8px 12px}
+form,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}form input{flex:1;min-width:0}
+button[aria-pressed=true]{background:var(--ac);color:var(--bg)}
+.card{background:var(--box);border-left:4px solid var(--ac);padding:12px;margin:12px 0}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+#grid img{width:100%;height:120px;object-fit:cover}
+</style></head><body>
+<div class="row"><h1 style="flex:1;margin:0">VaultX</h1><button id="theme">Light / dark</button></div>
+<form id="f"><input id="q" type="search" placeholder="Search your vault" list="hist" required><button>Search</button></form>
+<datalist id="hist"></datalist>
+<div class="row"><button id="all" aria-pressed="true">All</button><button id="img" aria-pressed="false">Images</button>
+<label><input type="checkbox" id="live"> Live Web</label></div>
+<div id="out"></div><div id="grid"></div>
+<details><summary>Favorite sites, history and clicked links</summary>
+<form id="ff"><input id="dom" placeholder="example.com" required><button>Add site</button></form>
+<div id="favs"></div><div id="past"></div><button id="clear">Clear history and clicks</button></details>
+<script>
+const $=id=>document.getElementById(id);
+const get=(k,d=[])=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const web=u=>/^https?:\/\//i.test(u)?esc(u):'#';
+let tab='all',seq=0;
+const fav=u=>{try{const h=new URL(u).hostname;return get('fav').some(d=>h===d||h.endsWith('.'+d))}catch{return false}};
+const boost=a=>a.sort((x,y)=>fav(y.url)-fav(x.url));
+function item(r,tag){
+  const s=esc(r.snippet).replace(/\x01/g,'<mark>').replace(/\x02/g,'</mark>');
+  return `<p><a class="hit" href="${web(r.url)}" data-u="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title||r.url)}</a><br><small>${fav(r.url)?'★ ':''}${tag}: ${esc(r.url)}</small><br>${s}</p>`;
+}
+async function run(){
+  const q=$('q').value.trim(),n=++seq;if(!q)return;
+  put('hist',[q,...get('hist').filter(x=>x!==q)].slice(0,30));draw();
+  $('out').textContent='Searching…';$('grid').innerHTML='';
+  try{
+    const p=new URLSearchParams({q,mode:$('live').checked?'live':'vault'});
+    const r=await fetch((tab==='img'?'/api/images?':'/api/search?')+p);
+    if(!r.ok)throw 0;
+    const d=await r.json();if(n!==seq)return;
+    if(tab==='img'){
+      $('out').textContent=d.length?'':'No images in your vault yet. Index some pages first.';
+      $('grid').innerHTML=boost(d).map(i=>`<a href="${web(i.url)}" target="_blank" rel="noopener"><img loading="lazy" referrerpolicy="no-referrer" src="${web(i.src)}" alt="${esc(i.alt)}" title="${esc(i.alt)}" onerror="this.parentNode.remove()"></a>`).join('');
+      return;
+    }
+    let h=d.corrected?`<small>Showing matches for “${esc(d.corrected)}”</small>`:'';
+    h+=d.cards.map(c=>`<div class="card"><b>${esc(c.title)}</b><br>${esc(c.text)}${c.url?`<br><a href="${web(c.url)}" target="_blank" rel="noopener">Source</a>`:''}</div>`).join('');
+    h+=boost(d.results).map(x=>item(x,'Vault')).join('')+boost(d.live).map(x=>item(x,'Web')).join('');
+    if(d.error)h+=`<p>${esc(d.error)}</p>`;
+    $('out').innerHTML=h||'No results. Try other words or turn on Live Web.';
+  }catch{if(n===seq)$('out').textContent='Search failed. Check your connection and search again.'}
+}
+function track(e){
+  const a=e.target.closest('a.hit');if(!a)return;
+  navigator.sendBeacon('/api/click',a.dataset.u);
+  put('clicks',[a.dataset.u,...get('clicks').filter(x=>x!==a.dataset.u)].slice(0,20));draw();
+}
+function draw(){
+  $('hist').innerHTML=get('hist').map(x=>`<option value="${esc(x)}">`).join('');
+  $('favs').innerHTML=get('fav').map(d=>`<button data-d="${esc(d)}">${esc(d)} ✕</button>`).join(' ');
+  $('past').innerHTML='<p>Recent: '+get('hist').slice(0,10).map(esc).join(', ')+'</p>'+get('clicks').map(u=>`<div><a href="${web(u)}" target="_blank" rel="noopener">${esc(u)}</a></div>`).join('');
+}
+$('out').onclick=$('out').onauxclick=track;
+$('f').onsubmit=e=>{e.preventDefault();run()};
+$('live').onchange=run;
+for(const id of ['all','img'])$(id).onclick=()=>{tab=id;$('all').setAttribute('aria-pressed',id==='all');$('img').setAttribute('aria-pressed',id==='img');run()};
+$('ff').onsubmit=e=>{e.preventDefault();const d=$('dom').value.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/^www\./,'').split('/')[0];if(d)put('fav',[...new Set([...get('fav'),d])]);$('dom').value='';draw()};
+$('favs').onclick=e=>{const d=e.target.dataset.d;if(d){put('fav',get('fav').filter(x=>x!==d));draw()}};
+$('clear').onclick=()=>{put('hist',[]);put('clicks',[]);draw()};
+const theme=t=>{document.documentElement.dataset.theme=t;put('theme',t)};
+theme(get('theme',matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+$('theme').onclick=()=>theme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+draw();
+</script></body></html>

@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>VaultX admin</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:720px;margin:auto;padding:16px}input,select,button{font:inherit;padding:8px;margin:4px 0}#url{width:100%;box-sizing:border-box}li{margin:6px 0;overflow-wrap:anywhere}</style>
+</head><body><h1>VaultX admin</h1>
+<input id="pw" type="password" placeholder="Admin password"> <button id="go">Sign in</button>
+<p id="msg" role="status"></p>
+<main id="panel" hidden>
+<h2>Crawl a site</h2><input id="url" type="url" placeholder="https://example.com">
+<label>Depth <select id="depth"><option>1</option><option>2</option><option>3</option></select></label>
+<button id="crawl">Crawl &amp; Index Now</button>
+<h2>Stats</h2><p id="stats"></p><ol id="top"></ol>
+<button id="reload">Refresh stats</button> <button id="gc">Purge unvisited pages older than 90 days</button>
+<h2>Indexed domains</h2><ul id="doms"></ul></main>
+<script>
+const $=id=>document.getElementById(id);
+let key='';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+async function api(path,body){
+  const r=await fetch('/api/admin/'+path,{method:body?'POST':'GET',headers:{'X-Admin-Key':encodeURIComponent(key),'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
+  const d=await r.json();
+  if(!r.ok){$('msg').textContent=typeof d.detail==='string'?d.detail:'Request failed';throw 0}
+  return d;
+}
+async function load(){
+  const s=await api('stats');$('panel').hidden=false;
+  $('stats').textContent=`${s.pages} pages, ${s.searches} searches, ${s.mb} MB, ${s.queued} crawl jobs queued`;
+  $('top').innerHTML=s.top.map(([q,n])=>`<li>${esc(q)} (${n})</li>`).join('');
+  $('doms').innerHTML=s.domains.map(([d,n])=>`<li>${esc(d)} (${n}) <button data-a="refresh" data-d="${esc(d)}">Re-Crawl / Refresh</button> <button data-a="delete" data-d="${esc(d)}">Delete</button></li>`).join('');
+}
+async function act(path,body){const d=await api(path,body);$('msg').textContent=d.message;await load()}
+$('go').onclick=()=>{key=$('pw').value;$('msg').textContent='';load()};
+$('reload').onclick=load;
+$('crawl').onclick=()=>act('crawl',{url:$('url').value.trim(),depth:+$('depth').value});
+$('gc').onclick=e=>confirmTap(e.target,()=>act('gc',{}));
+$('doms').onclick=e=>{const {a,d}=e.target.dataset;if(!a)return;const go=()=>act('domain',{name:d,action:a});a==='delete'?confirmTap(e.target,go):go()};
+function confirmTap(b,fn){if(b.dataset.ok){fn()}else{b.dataset.ok=1;b.textContent='Tap again to confirm'}}
+</script></body></html>

@@ -1,0 +1,117 @@
+import os, hmac, time, logging, importlib.util
+from collections import deque
+from pathlib import Path
+from urllib.parse import unquote
+from fastapi import FastAPI, Body, Header, HTTPException, Depends
+from fastapi.responses import FileResponse
+import vx_database as store
+import vx_crawler as crawler
+
+BASE = Path(__file__).parent
+store.init()
+app = FastAPI(docs_url=None, redoc_url=None)
+recent_live = deque(maxlen=500)
+
+def load_plugins():
+    found = []
+    for f in sorted((BASE / "plugins").glob("*.py")):
+        try:
+            spec = importlib.util.spec_from_file_location(f.stem, f)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            if hasattr(mod, "register"):
+                mod.register(app)
+            found.append(mod)
+        except Exception:
+            logging.exception("plugin %s failed", f.name)
+    return found
+
+PLUGINS = load_plugins()
+
+def live_search(q):
+    try:
+        from ddgs import DDGS
+        hits = DDGS().text(q, max_results=10)
+        return [{"url": h["href"], "title": h["title"], "snippet": h["body"]} for h in hits], None
+    except Exception as e:
+        logging.warning("live search: %s", e)
+        return [], "Live search is unavailable right now. Try again shortly."
+
+@app.get("/")
+def home():
+    return FileResponse(BASE / "templates" / "vx_index.html")
+
+@app.get("/admin")
+def admin_page():
+    return FileResponse(BASE / "templates" / "vx_admin.html")
+
+@app.get("/api/search")
+def search(q: str = "", mode: str = "vault"):
+    q = q.strip()[:200]
+    if not q:
+        return {"results": [], "live": [], "cards": []}
+    store.log_search(q)
+    results, fixed = store.search(q) if mode == "vault" else ([], None)
+    cards = []
+    for p in PLUGINS:
+        try:
+            card = p.handle(q, results) if hasattr(p, "handle") else None
+            if card:
+                cards.append(card)
+        except Exception:
+            logging.exception("plugin error")
+    live, error = [], None
+    is_math = any(c["title"] == "Calculator" for c in cards)
+    if mode == "live" or (len(results) < 3 and not is_math):
+        live, error = live_search(q)
+        have = {r["url"] for r in results}
+        live = [r for r in live if r["url"] not in have]
+        for i, r in enumerate(live):
+            recent_live.append(r["url"])
+            if i < 3:
+                crawler.submit(r["url"])
+    for r in results:
+        r.pop("body", None)
+    return {"results": results, "live": live, "cards": cards, "corrected": fixed, "error": error}
+
+@app.get("/api/images")
+def images(q: str = ""):
+    return store.images(q[:200])
+
+@app.post("/api/click")
+def click(data: bytes = Body(...)):
+    url = data.decode("utf-8", "ignore")[:2000]
+    if not store.click(url) and url in recent_live:
+        crawler.submit(url, click=True)
+    return {"ok": True}
+
+def admin(x_admin_key: str = Header("")):
+    password = os.getenv("ADMIN_PASSWORD", "")
+    if not password or not hmac.compare_digest(unquote(x_admin_key).encode(), password.encode()):
+        time.sleep(1)
+        raise HTTPException(401, "Wrong password, or ADMIN_PASSWORD is not set")
+
+@app.get("/api/admin/stats", dependencies=[Depends(admin)])
+def stats():
+    return {**store.stats(), "queued": len(crawler.pending)}
+
+@app.post("/api/admin/crawl", dependencies=[Depends(admin)])
+def crawl(url: str = Body(...), depth: int = Body(1)):
+    if not crawler.safe(url):
+        raise HTTPException(400, "Enter a public http(s) URL")
+    crawler.submit(url, max(1, min(depth, 3)), force=True)
+    return {"message": "Crawl queued"}
+
+@app.post("/api/admin/domain", dependencies=[Depends(admin)])
+def domain(name: str = Body(...), action: str = Body(...)):
+    if action == "delete":
+        return {"message": f"Deleted {store.purge('domain=?', (name,))} pages"}
+    found = store.urls(name)[:crawler.MAX_PAGES]
+    for url in found:
+        crawler.submit(url, force=True)
+    return {"message": f"Refreshing {len(found)} pages"}
+
+@app.post("/api/admin/gc", dependencies=[Depends(admin)])
+def gc():
+    n = store.purge("clicks=0 AND added<?", (time.time() - 90 * 86400,))
+    return {"message": f"Purged {n} old unvisited pages"}
