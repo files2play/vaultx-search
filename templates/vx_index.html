@@ -1,79 +1,129 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>VaultX search</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>VaultX</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f3f6f5;--fg:#14282b;--mut:#5b7175;--box:#fff;--ac:#00756a;--hl:#ffe27a}
-[data-theme=dark]{--bg:#0e1c20;--fg:#e4efed;--mut:#8fa8a9;--box:#172a2f;--ac:#4fd1bd;--hl:#6b5a0e}
-body{font:16px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:720px;margin:auto;padding:16px}
-a{color:var(--ac);overflow-wrap:anywhere}small{color:var(--mut)}mark{background:var(--hl);color:inherit}
-input,button{font:inherit;color:inherit;background:var(--box);border:1px solid var(--mut);border-radius:6px;padding:8px 12px}
-form,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}form input{flex:1;min-width:0}
-button[aria-pressed=true]{background:var(--ac);color:var(--bg)}
-.card{background:var(--box);border-left:4px solid var(--ac);padding:12px;margin:12px 0}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
-#grid img{width:100%;height:120px;object-fit:cover}
+:root{--bg:#f7f9fa;--fg:#112326;--mut:#647a7e;--box:#fff;--line:#dde6e7;--ac:#007c70;--hl:#ffe68a}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1416;--fg:#e6eeee;--mut:#8aa0a2;--box:#142023;--line:#25373a;--ac:#52d6c1;--hl:#665708;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:15px/1.6 Sora,system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;border:1px solid var(--line);border-radius:99px;padding:6px 14px}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+header{display:flex;justify-content:flex-end;padding:14px}
+main{max-width:700px;margin:auto;padding:0 16px 60px}
+h1{font-size:clamp(2.6rem,11vw,4rem);letter-spacing:-.05em;text-align:center;margin:18vh 0 20px;transition:.2s}
+.on h1{font-size:1.6rem;margin:0 0 12px}
+form{display:flex;background:var(--box);border:1px solid var(--line);border-radius:99px;padding:6px 6px 6px 20px;box-shadow:0 8px 30px #0001}
+form:focus-within{border-color:var(--ac)}
+#q{flex:1;min-width:0;border:0;background:none;outline:0}
+form button{background:var(--ac);color:var(--bg);border:0}
+nav{display:flex;gap:4px;justify-content:center;align-items:center;margin:14px 0}
+nav button{border:0;color:var(--mut)}nav button[aria-pressed=true]{color:var(--fg);background:var(--line)}
+#live{margin-left:10px;border:1px solid var(--line)}#live[aria-pressed=true]{background:var(--ac);color:var(--bg)}
+article,.card{background:var(--box);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:10px 0;overflow-wrap:anywhere}
+.card{border-color:var(--ac)}
+.src{display:flex;gap:8px;align-items:center;color:var(--mut);font-size:12px}.src img{width:16px;height:16px}
+.src b{border:1px solid var(--line);border-radius:6px;padding:0 6px;font-weight:400}
+a{color:var(--ac);text-decoration:none}.hit{display:block;font-weight:600;margin:6px 0}
+mark{background:var(--hl);color:inherit}p{margin:0}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+#grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px}
+#msg{text-align:center;color:var(--mut)}
+#load{width:24px;height:24px;margin:20px auto;border:3px solid var(--line);border-top-color:var(--ac);border-radius:50%;animation:s .7s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+dialog{background:var(--box);color:var(--fg);border:1px solid var(--line);border-radius:18px;max-width:320px;text-align:center}
+dialog input{width:100%;text-align:center;font-size:1.6rem;letter-spacing:.3em;background:var(--bg);border:1px solid var(--line);border-radius:12px;margin:12px 0}
 </style></head><body>
-<div class="row"><h1 style="flex:1;margin:0">VaultX</h1><button id="theme">Light / dark</button></div>
-<form id="f"><input id="q" type="search" placeholder="Search your vault" list="hist" required><button>Search</button></form>
-<datalist id="hist"></datalist>
-<div class="row"><button id="all" aria-pressed="true">All</button><button id="img" aria-pressed="false">Images</button>
-<label><input type="checkbox" id="live"> Live Web</label></div>
-<div id="out"></div><div id="grid"></div>
-<details><summary>Favorite sites, history and clicked links</summary>
-<form id="ff"><input id="dom" placeholder="example.com" required><button>Add site</button></form>
-<div id="favs"></div><div id="past"></div><button id="clear">Clear history and clicks</button></details>
+<header><button id="sync">Sync ID</button></header>
+<main><h1>VaultX</h1>
+<form id="f"><input id="q" placeholder="Search anything  ( / )" autocomplete="off" enterkeyhint="search" aria-label="Search" required><button>Search</button></form>
+<nav><button id="all" aria-pressed="true">All</button><button id="img" aria-pressed="false">Images</button><button id="live" aria-pressed="false">Live Web</button></nav>
+<div id="load" hidden></div><div id="msg" role="status"></div><div id="out"></div><div id="grid"></div></main>
+<dialog id="dlg"><b>Link with Telegram</b><p id="state"></p>
+<input id="code" inputmode="numeric" maxlength="6" placeholder="000000" aria-label="6-digit pairing code">
+<button id="link">Link browser</button> <button id="unlink">Disconnect</button> <button id="close">Close</button></dialog>
 <script>
 const $=id=>document.getElementById(id);
-const get=(k,d=[])=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const web=u=>/^https?:\/\//i.test(u)?esc(u):'#';
-let tab='all',seq=0;
-const fav=u=>{try{const h=new URL(u).hostname;return get('fav').some(d=>h===d||h.endsWith('.'+d))}catch{return false}};
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch{return ''}};
+let tab='all',seq=0,busy=false;
+
+const dbp=new Promise((ok,no)=>{const r=indexedDB.open('vaultx',1);r.onupgradeneeded=()=>r.result.createObjectStore('q',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function idb(mode,fn){const db=await dbp;return new Promise((ok,no)=>{const t=db.transaction('q',mode),r=fn(t.objectStore('q'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})}
+async function record(kind,v){
+  try{await idb('readwrite',s=>s.put({id:Date.now().toString(36)+Math.random().toString(36).slice(2),kind,v,t:Date.now(),s:0}))}catch{}
+  flush();
+}
+async function flush(){
+  const token=get('token');
+  if(!token||busy||!navigator.onLine)return;
+  busy=true;
+  try{
+    let more=true;
+    while(more){
+      const todo=(await idb('readonly',s=>s.getAll())).filter(e=>!e.s);
+      const batch=todo.slice(0,100);
+      const r=await fetch('/api/sync',{method:'POST',keepalive:batch.length<20,headers:{'Content-Type':'application/json','X-Sync-Token':token},body:JSON.stringify({events:batch})});
+      if(r.status===401){put('token',null);put('favs',[]);break}
+      if(!r.ok)break;
+      put('favs',(await r.json()).favs);
+      await idb('readwrite',s=>{batch.forEach(e=>s.put({...e,s:1}))});
+      more=todo.length>100;
+    }
+  }catch{}
+  busy=false;
+}
+
+const fav=u=>get('favs',[]).some(d=>host(u)===d||host(u).endsWith('.'+d));
 const boost=a=>a.sort((x,y)=>fav(y.url)-fav(x.url));
-function item(r,tag){
-  const s=esc(r.snippet).replace(/\x01/g,'<mark>').replace(/\x02/g,'</mark>');
-  return `<p><a class="hit" href="${web(r.url)}" data-u="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title||r.url)}</a><br><small>${fav(r.url)?'★ ':''}${tag}: ${esc(r.url)}</small><br>${s}</p>`;
+function item(r,from){
+  const h=host(r.url),s=esc(r.snippet).replace(/\x01/g,'<mark>').replace(/\x02/g,'</mark>');
+  return `<article><div class="src"><img loading="lazy" alt="" src="https://icons.duckduckgo.com/ip3/${esc(h)}.ico" onerror="this.remove()"><span>${esc(h)}</span><b>${fav(r.url)?'★ ':''}${from}</b></div><a class="hit" href="${web(r.url)}" data-u="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title||r.url)}</a><p>${s}</p></article>`;
 }
 async function run(){
-  const q=$('q').value.trim(),n=++seq;if(!q)return;
-  put('hist',[q,...get('hist').filter(x=>x!==q)].slice(0,30));draw();
-  $('out').textContent='Searching…';$('grid').innerHTML='';
+  const q=$('q').value.trim();if(!q)return;
+  const n=++seq,images=tab==='img';
+  document.body.classList.add('on');
+  $('out').innerHTML=$('grid').innerHTML=$('msg').textContent='';$('load').hidden=false;
+  const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),30000);
   try{
-    const p=new URLSearchParams({q,mode:$('live').checked?'live':'vault'});
-    const r=await fetch((tab==='img'?'/api/images?':'/api/search?')+p);
+    const p=new URLSearchParams({q,mode:$('live').ariaPressed==='true'?'live':'vault'});
+    const r=await fetch((images?'/api/images?':'/api/search?')+p,{signal:stop.signal});
     if(!r.ok)throw 0;
     const d=await r.json();if(n!==seq)return;
-    if(tab==='img'){
-      $('out').textContent=d.length?'':'No images in your vault yet. Index some pages first.';
-      $('grid').innerHTML=boost(d).map(i=>`<a href="${web(i.url)}" target="_blank" rel="noopener"><img loading="lazy" referrerpolicy="no-referrer" src="${web(i.src)}" alt="${esc(i.alt)}" title="${esc(i.alt)}" onerror="this.parentNode.remove()"></a>`).join('');
-      return;
+    if(images){
+      $('msg').textContent=d.length?'':'No images in your vault yet.';
+      $('grid').innerHTML=boost(d).map(i=>`<a href="${web(i.url)}" target="_blank" rel="noopener"><img loading="lazy" referrerpolicy="no-referrer" src="${web(i.src)}" alt="${esc(i.alt)}" onerror="this.parentNode.remove()"></a>`).join('');
+    }else{
+      $('out').innerHTML=d.cards.map(c=>`<div class="card"><b>${esc(c.title)}</b><p>${esc(c.text)}</p>${c.url?`<a href="${web(c.url)}" target="_blank" rel="noopener">${esc(host(c.url))}</a>`:''}</div>`).join('')+boost(d.results).map(x=>item(x,'Vault')).join('')+boost(d.live).map(x=>item(x,'Web')).join('');
+      $('msg').textContent=d.error||(!$('out').innerHTML?'No results. Try other words or turn on Live Web.':d.corrected?`Showing matches for “${d.corrected}”`:'');
     }
-    let h=d.corrected?`<small>Showing matches for “${esc(d.corrected)}”</small>`:'';
-    h+=d.cards.map(c=>`<div class="card"><b>${esc(c.title)}</b><br>${esc(c.text)}${c.url?`<br><a href="${web(c.url)}" target="_blank" rel="noopener">Source</a>`:''}</div>`).join('');
-    h+=boost(d.results).map(x=>item(x,'Vault')).join('')+boost(d.live).map(x=>item(x,'Web')).join('');
-    if(d.error)h+=`<p>${esc(d.error)}</p>`;
-    $('out').innerHTML=h||'No results. Try other words or turn on Live Web.';
-  }catch{if(n===seq)$('out').textContent='Search failed. Check your connection and search again.'}
+  }catch{if(n===seq)$('msg').textContent='Search failed. Check your connection and try again.'}
+  finally{clearTimeout(timer);if(n===seq)$('load').hidden=true}
 }
-function track(e){
-  const a=e.target.closest('a.hit');if(!a)return;
-  navigator.sendBeacon('/api/click',a.dataset.u);
-  put('clicks',[a.dataset.u,...get('clicks').filter(x=>x!==a.dataset.u)].slice(0,20));draw();
-}
-function draw(){
-  $('hist').innerHTML=get('hist').map(x=>`<option value="${esc(x)}">`).join('');
-  $('favs').innerHTML=get('fav').map(d=>`<button data-d="${esc(d)}">${esc(d)} ✕</button>`).join(' ');
-  $('past').innerHTML='<p>Recent: '+get('hist').slice(0,10).map(esc).join(', ')+'</p>'+get('clicks').map(u=>`<div><a href="${web(u)}" target="_blank" rel="noopener">${esc(u)}</a></div>`).join('');
-}
-$('out').onclick=$('out').onauxclick=track;
-$('f').onsubmit=e=>{e.preventDefault();run()};
-$('live').onchange=run;
-for(const id of ['all','img'])$(id).onclick=()=>{tab=id;$('all').setAttribute('aria-pressed',id==='all');$('img').setAttribute('aria-pressed',id==='img');run()};
-$('ff').onsubmit=e=>{e.preventDefault();const d=$('dom').value.trim().toLowerCase().replace(/^https?:\/\//,'').replace(/^www\./,'').split('/')[0];if(d)put('fav',[...new Set([...get('fav'),d])]);$('dom').value='';draw()};
-$('favs').onclick=e=>{const d=e.target.dataset.d;if(d){put('fav',get('fav').filter(x=>x!==d));draw()}};
-$('clear').onclick=()=>{put('hist',[]);put('clicks',[]);draw()};
-const theme=t=>{document.documentElement.dataset.theme=t;put('theme',t)};
-theme(get('theme',matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
-$('theme').onclick=()=>theme(document.documentElement.dataset.theme==='dark'?'light':'dark');
-draw();
+$('f').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(q){record('s',q);run()}};
+for(const id of ['all','img'])$(id).onclick=()=>{tab=id;$('all').ariaPressed=id==='all';$('img').ariaPressed=id==='img';$('all').setAttribute('aria-pressed',id==='all');$('img').setAttribute('aria-pressed',id==='img');run()};
+$('live').onclick=e=>{const b=e.target;const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);b.ariaPressed=String(on);run()};
+$('out').onclick=$('out').onauxclick=e=>{const a=e.target.closest('a.hit');if(a){navigator.sendBeacon('/api/click',a.dataset.u);record('c',a.dataset.u)}};
+document.onkeydown=e=>{if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}};
+const state=t=>$('state').textContent=t||(get('token')?'This browser is linked.':'Send /start to your VaultX bot, then enter the code.');
+$('sync').onclick=()=>{state();$('dlg').showModal()};
+$('close').onclick=()=>$('dlg').close();
+$('unlink').onclick=()=>{put('token',null);put('favs',[]);state()};
+$('link').onclick=async()=>{
+  try{
+    const r=await fetch('/api/pair',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:$('code').value.trim()})});
+    const d=await r.json();
+    if(!r.ok)return state(d.detail);
+    put('token',d.token);$('code').value='';
+    await idb('readwrite',s=>{const g=s.getAll();g.onsuccess=()=>g.result.forEach(e=>s.put({...e,s:0}))});
+    for(const site of get('fav',[]))await record('f',site);
+    put('fav',[]);state();flush();
+  }catch{state('Could not connect. Try again.')}
+};
+addEventListener('online',flush);
+document.addEventListener('visibilitychange',flush);
+setInterval(flush,60000);flush();
 </script></body></html>

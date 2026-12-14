@@ -1,16 +1,18 @@
-import os, hmac, time, logging, importlib.util
+import os, hmac, time, logging, threading, importlib.util
 from collections import deque
 from pathlib import Path
 from urllib.parse import unquote
-from fastapi import FastAPI, Body, Header, HTTPException, Depends
+from fastapi import FastAPI, Body, Header, HTTPException, Depends, BackgroundTasks
 from fastapi.responses import FileResponse
 import vx_database as store
 import vx_crawler as crawler
 
 BASE = Path(__file__).parent
 store.init()
+import vx_telegram as bot
 app = FastAPI(docs_url=None, redoc_url=None)
 recent_live = deque(maxlen=500)
+attempts = deque(maxlen=20)
 
 def load_plugins():
     found = []
@@ -32,10 +34,18 @@ def live_search(q):
     try:
         from ddgs import DDGS
         hits = DDGS().text(q, max_results=10)
-        return [{"url": h["href"], "title": h["title"], "snippet": h["body"]} for h in hits], None
+        out = [{"url": h["href"], "title": h["title"], "snippet": h["body"]} for h in hits]
+        for i, r in enumerate(out):
+            recent_live.append(r["url"])
+            if i < 3:
+                crawler.submit(r["url"])
+        return out, None
     except Exception as e:
         logging.warning("live search: %s", e)
         return [], "Live search is unavailable right now. Try again shortly."
+
+bot.live_search = live_search
+threading.Thread(target=bot.start, daemon=True).start()
 
 @app.get("/")
 def home():
@@ -66,10 +76,6 @@ def search(q: str = "", mode: str = "vault"):
         live, error = live_search(q)
         have = {r["url"] for r in results}
         live = [r for r in live if r["url"] not in have]
-        for i, r in enumerate(live):
-            recent_live.append(r["url"])
-            if i < 3:
-                crawler.submit(r["url"])
     for r in results:
         r.pop("body", None)
     return {"results": results, "live": live, "cards": cards, "corrected": fixed, "error": error}
@@ -83,6 +89,31 @@ def click(data: bytes = Body(...)):
     url = data.decode("utf-8", "ignore")[:2000]
     if not store.click(url) and url in recent_live:
         crawler.submit(url, click=True)
+    return {"ok": True}
+
+@app.post("/api/pair")
+def pair(code: str = Body(..., embed=True)):
+    now = time.time()
+    if len(attempts) == 20 and now - attempts[0] < 60:
+        raise HTTPException(429, "Too many attempts. Wait a minute.")
+    attempts.append(now)
+    token = bot.pair(code)
+    if not token:
+        raise HTTPException(400, "Code is wrong or expired. Send /start again.")
+    return {"token": token}
+
+@app.post("/api/sync")
+def sync(events: list = Body(..., embed=True), x_sync_token: str = Header("")):
+    favs = bot.sync(x_sync_token, events)
+    if favs is None:
+        raise HTTPException(401, "Not paired")
+    return {"favs": favs}
+
+@app.post("/telegram")
+def telegram(tasks: BackgroundTasks, update: dict = Body(...), x_telegram_bot_api_secret_token: str = Header("")):
+    if not bot.TOKEN or not hmac.compare_digest(x_telegram_bot_api_secret_token.encode(), bot.SECRET.encode()):
+        raise HTTPException(403)
+    tasks.add_task(bot.handle, update)
     return {"ok": True}
 
 def admin(x_admin_key: str = Header("")):
