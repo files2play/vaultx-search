@@ -4,8 +4,8 @@ import httpx
 import vx_database as store
 import vx_crawler as crawler
 
-TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
-ADMIN = os.getenv("ADMIN_CHAT_ID", "")
+TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+ADMIN = os.getenv("ADMIN_CHAT_ID", "").strip()
 SECRET = hashlib.sha256(("hook" + TOKEN).encode()).hexdigest()
 live_search = None
 
@@ -84,10 +84,12 @@ def send(chat, lines):
 def reply(chat, cmd, args):
     esc = html.escape
     arg = " ".join(args)
+    if cmd == "/ping":
+        return ["pong. Findoraa is alive."]
     if cmd == "/start":
-        return ["<b>VaultX Sync</b>", f"Your code: <code>{new_code(chat)}</code>",
+        return ["<b>Findoraa Sync</b>", f"Your code: <code>{new_code(chat)}</code>",
                 "Tap Sync ID on the website and enter it within 10 minutes.", f"Chat ID: <code>{chat}</code>", "",
-                "/history /fav /myfavs /delfav /search /wipe"]
+                "/history /fav /myfavs /delfav /search /wipe /ping"]
     if cmd == "/history":
         with store.db() as c:
             seen = c.execute("SELECT v,t FROM events WHERE chat_id=? AND kind='s' ORDER BY t DESC LIMIT 15", (chat,)).fetchall()
@@ -126,9 +128,7 @@ def reply(chat, cmd, args):
         store.log_search(arg[:200])
         hits, _ = store.search(arg[:200])
         hits = hits[:5]
-        if len(hits) < 3:
-            hits += live_search(arg)[0][:5]
-        return [f"• <a href=\"{esc(h['url'])}\">{esc(h['title'][:120] or h['url'][:120])}</a>" for h in hits] or ["No results."]
+        return [f"• <a href=\"{esc(h['url'])}\">{esc(h['title'][:120] or h['url'][:120])}</a>" for h in hits] or ["No results in Vault yet. Add sites with /fav or /crawl."]
     if cmd in ("/crawl", "/stats"):
         if str(chat) != ADMIN:
             return ["This command is for the owner only."]
@@ -141,8 +141,8 @@ def reply(chat, cmd, args):
         s = store.stats()
         with store.db() as c:
             users = c.execute("SELECT count(DISTINCT chat_id) FROM devices").fetchone()[0]
-        return ["<b>VaultX stats</b>", f"Pages: {s['pages']}", f"Paired users: {users}", f"Searches: {s['searches']}", f"Database: {s['mb']} MB"]
-    return ["Commands: /start /history /fav /myfavs /delfav /search /wipe"]
+        return ["<b>Findoraa stats</b>", f"Pages: {s['pages']}", f"Paired users: {users}", f"Searches: {s['searches']}", f"Database: {s['mb']} MB"]
+    return ["Commands: /start /history /fav /myfavs /delfav /search /wipe /ping"]
 
 def handle(update):
     msg = update.get("message") or {}
@@ -162,7 +162,14 @@ def start():
     koyeb = os.getenv("KOYEB_PUBLIC_DOMAIN")
     base = os.getenv("WEBHOOK_URL") or os.getenv("RENDER_EXTERNAL_URL") or (koyeb and "https://" + koyeb)
     if base:
-        api("setWebhook", url=base.rstrip("/") + "/telegram", secret_token=SECRET, allowed_updates=["message"])
+        for attempt in range(6):
+            r = api("setWebhook", url=base.strip().rstrip("/") + "/api/telegram/webhook",
+                    secret_token=SECRET, allowed_updates=["message"])
+            if r.get("ok"):
+                logging.warning("telegram webhook registered")
+                break
+            logging.warning("setWebhook failed: %s", r.get("description", "no response"))
+            time.sleep(5 * (attempt + 1))
     elif os.getenv("TELEGRAM_POLLING") == "1":
         api("deleteWebhook")
         offset = 0

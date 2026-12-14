@@ -1,5 +1,6 @@
 import os, hmac, time, logging, threading, importlib.util
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import unquote
 from fastapi import FastAPI, Body, Header, HTTPException, Depends, BackgroundTasks
@@ -30,19 +31,24 @@ def load_plugins():
 
 PLUGINS = load_plugins()
 
+web_pool = ThreadPoolExecutor(max_workers=4)
+
+def ddg(q):
+    from ddgs import DDGS
+    return DDGS(timeout=4).text(q, max_results=10)
+
 def live_search(q):
     try:
-        from ddgs import DDGS
-        hits = DDGS().text(q, max_results=10)
+        hits = web_pool.submit(ddg, q).result(timeout=4)
         out = [{"url": h["href"], "title": h["title"], "snippet": h["body"]} for h in hits]
-        for i, r in enumerate(out):
-            recent_live.append(r["url"])
-            if i < 3:
-                crawler.submit(r["url"])
-        return out, None
     except Exception as e:
-        logging.warning("live search: %s", e)
-        return [], "Live search is unavailable right now. Try again shortly."
+        logging.warning("live search: %s", type(e).__name__)
+        return [], "Live Web did not answer within 4 seconds or is unavailable. Try again."
+    for i, r in enumerate(out):
+        recent_live.append(r["url"])
+        if i < 3:
+            crawler.submit(r["url"])
+    return out, None
 
 bot.live_search = live_search
 threading.Thread(target=bot.start, daemon=True).start()
@@ -56,29 +62,27 @@ def admin_page():
     return FileResponse(BASE / "templates" / "vx_admin.html")
 
 @app.get("/api/search")
-def search(q: str = "", mode: str = "vault"):
+def search(tasks: BackgroundTasks, q: str = "", mode: str = "vault"):
+    start = time.perf_counter()
     q = q.strip()[:200]
-    if not q:
-        return {"results": [], "live": [], "cards": []}
-    store.log_search(q)
-    results, fixed = store.search(q) if mode == "vault" else ([], None)
-    cards = []
-    for p in PLUGINS:
-        try:
-            card = p.handle(q, results) if hasattr(p, "handle") else None
-            if card:
-                cards.append(card)
-        except Exception:
-            logging.exception("plugin error")
-    live, error = [], None
-    is_math = any(c["title"] == "Calculator" for c in cards)
-    if mode == "live" or (len(results) < 3 and not is_math):
-        live, error = live_search(q)
-        have = {r["url"] for r in results}
-        live = [r for r in live if r["url"] not in have]
-    for r in results:
-        r.pop("body", None)
-    return {"results": results, "live": live, "cards": cards, "corrected": fixed, "error": error}
+    results, live, cards, fixed, error = [], [], [], None, None
+    if q:
+        tasks.add_task(store.log_search, q)
+        if mode == "live":
+            live, error = live_search(q)
+        else:
+            results, fixed = store.search(q)
+        for p in PLUGINS:
+            try:
+                card = p.handle(q, results) if hasattr(p, "handle") else None
+                if card:
+                    cards.append(card)
+            except Exception:
+                logging.exception("plugin error")
+        for r in results:
+            r.pop("body", None)
+    ms = round((time.perf_counter() - start) * 1000, 1)
+    return {"results": results, "live": live, "cards": cards, "corrected": fixed, "error": error, "ms": ms}
 
 @app.get("/api/images")
 def images(q: str = ""):
@@ -109,6 +113,7 @@ def sync(events: list = Body(..., embed=True), x_sync_token: str = Header("")):
         raise HTTPException(401, "Not paired")
     return {"favs": favs}
 
+@app.post("/api/telegram/webhook")
 @app.post("/telegram")
 def telegram(tasks: BackgroundTasks, update: dict = Body(...), x_telegram_bot_api_secret_token: str = Header("")):
     if not bot.TOKEN or not hmac.compare_digest(x_telegram_bot_api_secret_token.encode(), bot.SECRET.encode()):

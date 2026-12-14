@@ -1,43 +1,47 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>VaultX</title>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Findoraa</title>
 <style>
-:root{--bg:#f7f9fa;--fg:#112326;--mut:#647a7e;--box:#fff;--line:#dde6e7;--ac:#007c70;--hl:#ffe68a}
-@media(prefers-color-scheme:dark){:root{--bg:#0c1416;--fg:#e6eeee;--mut:#8aa0a2;--box:#142023;--line:#25373a;--ac:#52d6c1;--hl:#665708;color-scheme:dark}}
+:root{--bg:#fff;--fg:#202428;--mut:#646b73;--line:#dfe3e8;--soft:#f2f4f7;--link:#1746c7;--hl:#fff0a8;--ac:#0b8577}
+:root[data-theme=dark]{--bg:#17191c;--fg:#e6e8eb;--mut:#9aa1a9;--line:#3a3f46;--soft:#24272c;--link:#8fb2ff;--hl:#655713;--ac:#4ccdbb;color-scheme:dark}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;font:15px/1.6 Sora,system-ui,sans-serif;background:var(--bg);color:var(--fg)}
-button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;border:1px solid var(--line);border-radius:99px;padding:6px 14px}
-:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-header{display:flex;justify-content:flex-end;padding:14px}
-main{max-width:700px;margin:auto;padding:0 16px 60px}
-h1{font-size:clamp(2.6rem,11vw,4rem);letter-spacing:-.05em;text-align:center;margin:18vh 0 20px;transition:.2s}
-.on h1{font-size:1.6rem;margin:0 0 12px}
-form{display:flex;background:var(--box);border:1px solid var(--line);border-radius:99px;padding:6px 6px 6px 20px;box-shadow:0 8px 30px #0001}
-form:focus-within{border-color:var(--ac)}
-#q{flex:1;min-width:0;border:0;background:none;outline:0}
-form button{background:var(--ac);color:var(--bg);border:0}
-nav{display:flex;gap:4px;justify-content:center;align-items:center;margin:14px 0}
-nav button{border:0;color:var(--mut)}nav button[aria-pressed=true]{color:var(--fg);background:var(--line)}
-#live{margin-left:10px;border:1px solid var(--line)}#live[aria-pressed=true]{background:var(--ac);color:var(--bg)}
-article,.card{background:var(--box);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:10px 0;overflow-wrap:anywhere}
-.card{border-color:var(--ac)}
-.src{display:flex;gap:8px;align-items:center;color:var(--mut);font-size:12px}.src img{width:16px;height:16px}
-.src b{border:1px solid var(--line);border-radius:6px;padding:0 6px;font-weight:400}
-a{color:var(--ac);text-decoration:none}.hit{display:block;font-weight:600;margin:6px 0}
-mark{background:var(--hl);color:inherit}p{margin:0}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-#grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px}
-#msg{text-align:center;color:var(--mut)}
-#load{width:24px;height:24px;margin:20px auto;border:3px solid var(--line);border-top-color:var(--ac);border-radius:50%;animation:s .7s linear infinite}
-@keyframes s{to{transform:rotate(360deg)}}
-dialog{background:var(--box);color:var(--fg);border:1px solid var(--line);border-radius:18px;max-width:320px;text-align:center}
-dialog input{width:100%;text-align:center;font-size:1.6rem;letter-spacing:.3em;background:var(--bg);border:1px solid var(--line);border-radius:12px;margin:12px 0}
+body{margin:0;font:15px/1.55 system-ui,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:1px solid transparent;background:var(--soft);border-radius:99px;padding:7px 16px}
+:focus-visible{outline:2px solid var(--ac)}
+#top{display:flex;justify-content:flex-end;gap:8px;padding:12px}
+header,nav,main,#btns{max-width:680px;margin:auto;padding:0 16px}
+h1{margin:14vh 0 24px;text-align:center;font-size:clamp(3rem,13vw,4.6rem);letter-spacing:-.05em;cursor:pointer}
+h1 span{background:linear-gradient(95deg,#0b9c89,#3d6df2 55%,#9a4fe0);-webkit-background-clip:text;background-clip:text;color:transparent}
+#box{position:relative;flex:1;min-width:0}
+form{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:26px;padding:0 8px 0 18px;height:50px;box-shadow:0 2px 10px #0001;background:var(--bg)}
+form:focus-within{box-shadow:0 3px 16px #0003}
+#q{flex:1;min-width:0;border:0;outline:0;background:none}
+#x{background:none;padding:6px 10px}
+#sug{position:absolute;z-index:5;left:0;right:0;margin:4px 0;padding:6px 0;list-style:none;background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 24px #0003}
+#sug li{padding:8px 18px;cursor:pointer;overflow-wrap:anywhere}#sug li:hover,#sug li.sel{background:var(--soft)}
+#btns{display:flex;justify-content:center;gap:10px;margin-top:22px}
+[aria-pressed=true]{border-color:var(--ac);color:var(--ac)}
+.on header{display:flex;align-items:center;gap:12px;margin:0 auto}
+.on h1{font-size:1.4rem;margin:0}.on #btns{display:none}
+nav{display:none;gap:6px;align-items:center;border-bottom:1px solid var(--line);padding-top:10px;padding-bottom:8px}
+.on nav{display:flex}#live{margin-left:auto}
+#badge,#msg{color:var(--mut);font-size:13px;margin:10px 0}
+article{margin:22px 0;overflow-wrap:anywhere}article p{margin:2px 0}
+.src{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--mut)}.src img{width:20px;height:20px;border-radius:50%}
+a{color:var(--link);text-decoration:none}.hit{display:inline-block;font-size:19px;margin:4px 0}.hit:hover{text-decoration:underline}
+mark{background:var(--hl);color:inherit}.card{border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:14px 0}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}
+#grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px}
+dialog{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:18px;max-width:320px;text-align:center}
+#code{width:100%;margin:12px 0;text-align:center;font-size:1.5rem;letter-spacing:.3em;background:var(--soft);border:0;border-radius:12px}
+@media(max-width:520px){.on header{flex-direction:column;align-items:stretch;gap:6px}}
 </style></head><body>
-<header><button id="sync">Sync ID</button></header>
-<main><h1>VaultX</h1>
-<form id="f"><input id="q" placeholder="Search anything  ( / )" autocomplete="off" enterkeyhint="search" aria-label="Search" required><button>Search</button></form>
+<div id="top"><button id="sync">Sync ID</button><button id="theme" aria-label="Switch light or dark theme">◐</button></div>
+<header><h1 id="logo"><span>Findoraa</span></h1>
+<div id="box"><form id="f"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+<input id="q" autocomplete="off" enterkeyhint="search" aria-label="Search"><button type="button" id="x" aria-label="Clear" hidden>✕</button></form><ul id="sug" hidden></ul></div></header>
+<div id="btns"><button id="bv">Vault Search</button><button id="bl">Live Web</button></div>
 <nav><button id="all" aria-pressed="true">All</button><button id="img" aria-pressed="false">Images</button><button id="live" aria-pressed="false">Live Web</button></nav>
-<div id="load" hidden></div><div id="msg" role="status"></div><div id="out"></div><div id="grid"></div></main>
+<main><div id="badge" role="status"></div><div id="msg"></div><div id="out"></div><div id="grid"></div></main>
 <dialog id="dlg"><b>Link with Telegram</b><p id="state"></p>
 <input id="code" inputmode="numeric" maxlength="6" placeholder="000000" aria-label="6-digit pairing code">
 <button id="link">Link browser</button> <button id="unlink">Disconnect</button> <button id="close">Close</button></dialog>
@@ -48,11 +52,12 @@ const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const web=u=>/^https?:\/\//i.test(u)?esc(u):'#';
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch{return ''}};
-let tab='all',seq=0,busy=false;
+let tab='all',isLive=false,seq=0,busy=false,past=[],sel=-1;
 
 const dbp=new Promise((ok,no)=>{const r=indexedDB.open('vaultx',1);r.onupgradeneeded=()=>r.result.createObjectStore('q',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function idb(mode,fn){const db=await dbp;return new Promise((ok,no)=>{const t=db.transaction('q',mode),r=fn(t.objectStore('q'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)})}
 async function record(kind,v){
+  if(kind==='s')past=[v,...past.filter(x=>x!==v)];
   try{await idb('readwrite',s=>s.put({id:Date.now().toString(36)+Math.random().toString(36).slice(2),kind,v,t:Date.now(),s:0}))}catch{}
   flush();
 }
@@ -63,9 +68,8 @@ async function flush(){
   try{
     let more=true;
     while(more){
-      const todo=(await idb('readonly',s=>s.getAll())).filter(e=>!e.s);
-      const batch=todo.slice(0,100);
-      const r=await fetch('/api/sync',{method:'POST',keepalive:batch.length<20,headers:{'Content-Type':'application/json','X-Sync-Token':token},body:JSON.stringify({events:batch})});
+      const todo=(await idb('readonly',s=>s.getAll())).filter(e=>!e.s),batch=todo.slice(0,100);
+      const r=await fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json','X-Sync-Token':token},body:JSON.stringify({events:batch})});
       if(r.status===401){put('token',null);put('favs',[]);break}
       if(!r.ok)break;
       put('favs',(await r.json()).favs);
@@ -75,40 +79,73 @@ async function flush(){
   }catch{}
   busy=false;
 }
+idb('readonly',s=>s.getAll()).then(a=>{past=[...new Set(a.filter(e=>e.kind==='s').sort((x,y)=>y.t-x.t).map(e=>e.v))]}).catch(()=>{});
 
+function hide(){$('sug').hidden=true;sel=-1}
+function suggest(){
+  const v=$('q').value.trim().toLowerCase();$('x').hidden=!$('q').value;sel=-1;
+  const list=past.filter(p=>p.toLowerCase().includes(v)&&p.toLowerCase()!==v).slice(0,6);
+  $('sug').innerHTML=list.map(p=>`<li>${esc(p)}</li>`).join('');$('sug').hidden=!list.length;
+}
 const fav=u=>get('favs',[]).some(d=>host(u)===d||host(u).endsWith('.'+d));
 const boost=a=>a.sort((x,y)=>fav(y.url)-fav(x.url));
-function item(r,from){
-  const h=host(r.url),s=esc(r.snippet).replace(/\x01/g,'<mark>').replace(/\x02/g,'</mark>');
-  return `<article><div class="src"><img loading="lazy" alt="" src="https://icons.duckduckgo.com/ip3/${esc(h)}.ico" onerror="this.remove()"><span>${esc(h)}</span><b>${fav(r.url)?'★ ':''}${from}</b></div><a class="hit" href="${web(r.url)}" data-u="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title||r.url)}</a><p>${s}</p></article>`;
+function item(r){
+  const h=host(r.url),path=r.url.replace(/^https?:\/\/[^/]+/,'').split(/[?#]/)[0].split('/').filter(Boolean).slice(0,3).join(' › ');
+  const s=esc(r.snippet).replace(/\x01/g,'<mark>').replace(/\x02/g,'</mark>');
+  return `<article><div class="src"><img loading="lazy" alt="" src="https://icons.duckduckgo.com/ip3/${esc(h)}.ico" onerror="this.remove()"><span>${fav(r.url)?'★ ':''}${esc(h)}${path?' › '+esc(path):''}</span></div><a class="hit" href="${web(r.url)}" data-u="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title||r.url)}</a><p>${s}</p></article>`;
 }
+const clear=()=>{$('out').innerHTML=$('grid').innerHTML=$('msg').textContent=$('badge').textContent=''};
 async function run(){
   const q=$('q').value.trim();if(!q)return;
-  const n=++seq,images=tab==='img';
-  document.body.classList.add('on');
-  $('out').innerHTML=$('grid').innerHTML=$('msg').textContent='';$('load').hidden=false;
-  const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),30000);
+  hide();$('q').blur();
+  const n=++seq,images=tab==='img',live=isLive&&!images,t0=performance.now();
+  document.body.classList.add('on');clear();$('badge').textContent='Searching…';
+  const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),60000);
   try{
-    const p=new URLSearchParams({q,mode:$('live').ariaPressed==='true'?'live':'vault'});
-    const r=await fetch((images?'/api/images?':'/api/search?')+p,{signal:stop.signal});
+    const r=await fetch((images?'/api/images?':'/api/search?')+new URLSearchParams({q,mode:live?'live':'vault'}),{signal:stop.signal});
     if(!r.ok)throw 0;
     const d=await r.json();if(n!==seq)return;
+    const ms=images?performance.now()-t0:d.ms;
+    const time=ms<1000?Math.round(ms)+'ms':(ms/1000).toFixed(1)+'s';
+    $('badge').textContent=live?`🌐 ${time} • Live Web`:`⚡ ${time} • Vault Index`;
     if(images){
-      $('msg').textContent=d.length?'':'No images in your vault yet.';
+      $('msg').textContent=d.length?'':'No images in Vault yet.';
       $('grid').innerHTML=boost(d).map(i=>`<a href="${web(i.url)}" target="_blank" rel="noopener"><img loading="lazy" referrerpolicy="no-referrer" src="${web(i.src)}" alt="${esc(i.alt)}" onerror="this.parentNode.remove()"></a>`).join('');
-    }else{
-      $('out').innerHTML=d.cards.map(c=>`<div class="card"><b>${esc(c.title)}</b><p>${esc(c.text)}</p>${c.url?`<a href="${web(c.url)}" target="_blank" rel="noopener">${esc(host(c.url))}</a>`:''}</div>`).join('')+boost(d.results).map(x=>item(x,'Vault')).join('')+boost(d.live).map(x=>item(x,'Web')).join('');
-      $('msg').textContent=d.error||(!$('out').innerHTML?'No results. Try other words or turn on Live Web.':d.corrected?`Showing matches for “${d.corrected}”`:'');
+      return;
     }
-  }catch{if(n===seq)$('msg').textContent='Search failed. Check your connection and try again.'}
-  finally{clearTimeout(timer);if(n===seq)$('load').hidden=true}
+    const hits=boost(live?d.live:d.results);
+    $('out').innerHTML=d.cards.map(c=>`<div class="card"><b>${esc(c.title)}</b><p>${esc(c.text)}</p>${c.url?`<a href="${web(c.url)}" target="_blank" rel="noopener">${esc(host(c.url))}</a>`:''}</div>`).join('')+hits.map(item).join('');
+    $('msg').textContent=d.error||(!hits.length&&!d.cards.length?(live?'No web results. Try other words.':"No results in Vault yet. Turn on 'Live Web' or add sites via Telegram /crawl."):d.corrected?`Showing matches for “${d.corrected}”`:'');
+  }catch{if(n===seq){$('badge').textContent='';$('msg').textContent='Search failed. Check your connection and try again.'}}
+  finally{clearTimeout(timer)}
 }
-$('f').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(q){record('s',q);run()}};
-for(const id of ['all','img'])$(id).onclick=()=>{tab=id;$('all').ariaPressed=id==='all';$('img').ariaPressed=id==='img';$('all').setAttribute('aria-pressed',id==='all');$('img').setAttribute('aria-pressed',id==='img');run()};
-$('live').onclick=e=>{const b=e.target;const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);b.ariaPressed=String(on);run()};
+function mode(on){isLive=on;for(const id of ['live','bl'])$(id).setAttribute('aria-pressed',on);$('bv').setAttribute('aria-pressed',!on);$('q').placeholder=on?'Search the web':'Search your Vault  ( / )'}
+function setTab(t){tab=t;$('all').setAttribute('aria-pressed',t==='all');$('img').setAttribute('aria-pressed',t==='img');run()}
+function go(){const q=$('q').value.trim();if(q){record('s',q);run()}else $('q').focus()}
+$('f').onsubmit=e=>{e.preventDefault();go()};
+$('q').oninput=$('q').onfocus=suggest;
+$('q').onblur=()=>setTimeout(hide,150);
+$('q').onkeydown=e=>{
+  const li=[...$('sug').children];
+  if(e.key==='Escape')return hide();
+  if($('sug').hidden||!['ArrowDown','ArrowUp'].includes(e.key))return;
+  e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:sel<0?0:-1)+li.length)%li.length;
+  li.forEach((x,i)=>x.classList.toggle('sel',i===sel));$('q').value=li[sel].textContent;
+};
+$('sug').onpointerdown=e=>e.preventDefault();
+$('sug').onclick=e=>{const li=e.target.closest('li');if(li){$('q').value=li.textContent;$('x').hidden=false;go()}};
+$('x').onclick=()=>{$('q').value='';$('q').focus();suggest()};
+$('bv').onclick=()=>{mode(false);go()};
+$('bl').onclick=()=>{mode(true);go()};
+$('live').onclick=()=>{mode(!isLive);if(tab==='img')setTab('all');else run()};
+$('all').onclick=()=>setTab('all');$('img').onclick=()=>setTab('img');
+$('logo').onclick=()=>{seq++;document.body.classList.remove('on');clear();$('q').value='';$('x').hidden=true;tab='all';$('all').setAttribute('aria-pressed',true);$('img').setAttribute('aria-pressed',false)};
 $('out').onclick=$('out').onauxclick=e=>{const a=e.target.closest('a.hit');if(a){navigator.sendBeacon('/api/click',a.dataset.u);record('c',a.dataset.u)}};
-document.onkeydown=e=>{if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}};
-const state=t=>$('state').textContent=t||(get('token')?'This browser is linked.':'Send /start to your VaultX bot, then enter the code.');
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}});
+const theme=t=>{document.documentElement.dataset.theme=t;put('theme',t)};
+theme(get('theme',matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+$('theme').onclick=()=>theme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+const state=t=>$('state').textContent=t||(get('token')?'This browser is linked.':'Send /start to your Findoraa bot, then enter the code.');
 $('sync').onclick=()=>{state();$('dlg').showModal()};
 $('close').onclick=()=>$('dlg').close();
 $('unlink').onclick=()=>{put('token',null);put('favs',[]);state()};
@@ -123,6 +160,7 @@ $('link').onclick=async()=>{
     put('fav',[]);state();flush();
   }catch{state('Could not connect. Try again.')}
 };
+mode(false);
 addEventListener('online',flush);
 document.addEventListener('visibilitychange',flush);
 setInterval(flush,60000);flush();

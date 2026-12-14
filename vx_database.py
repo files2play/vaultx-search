@@ -52,27 +52,32 @@ def correct(c, words):
         hit = c.execute("SELECT 1 FROM vocab WHERE term>=? AND term<? LIMIT 1", (w, w + "\uffff")).fetchone()
         if not hit and len(w) > 2:
             near = [r[0] for r in c.execute(
-                "SELECT term FROM vocab WHERE length(term) BETWEEN ? AND ? ORDER BY doc DESC LIMIT 20000",
-                (len(w) - 2, len(w) + 2))]
+                "SELECT term FROM vocab WHERE term>=? AND term<? AND length(term) BETWEEN ? AND ? LIMIT 3000",
+                (w[0], w[0] + "\uffff", len(w) - 2, len(w) + 2))]
             w = (difflib.get_close_matches(w, near, 1, 0.7) or [w])[0]
         out.append(w)
     return out
+
+def query(c, words):
+    for joiner in (" AND ", " OR "):
+        match = joiner.join(f'"{w}"*' for w in words)
+        rows = c.execute("""SELECT p.url, p.title, substr(p.body,1,20000) AS body, p.clicks, fts.rank AS rank,
+          snippet(fts,1,char(1),char(2),' … ',32) AS snippet
+          FROM fts JOIN pages p ON p.id=fts.rowid
+          WHERE fts MATCH ? AND fts.rank MATCH 'bm25(5.0,1.0)' ORDER BY fts.rank LIMIT 30""", (match,)).fetchall()
+        if rows:
+            return rows
+    return []
 
 def search(q):
     words = terms(q)
     if not words:
         return [], None
     with db() as c:
-        fixed = correct(c, words)
-        rows = []
-        for joiner in (" AND ", " OR "):
-            match = joiner.join(f'"{w}"*' for w in fixed)
-            rows = c.execute("""SELECT p.url, p.title, p.body, p.clicks, bm25(fts,5.0,1.0) AS rank,
-              snippet(fts,1,char(1),char(2),' … ',32) AS snippet
-              FROM fts JOIN pages p ON p.id=fts.rowid WHERE fts MATCH ? ORDER BY rank LIMIT 50""",
-              (match,)).fetchall()
-            if rows:
-                break
+        fixed, rows = words, query(c, words)
+        if not rows:
+            fixed = correct(c, words)
+            rows = query(c, fixed) if fixed != words else []
     res = [dict(r) for r in rows]
     res.sort(key=lambda r: -r["rank"] * (1 + 0.2 * math.log1p(r["clicks"])), reverse=True)
     return res[:20], " ".join(fixed) if fixed != words else None

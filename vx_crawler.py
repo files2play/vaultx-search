@@ -7,7 +7,7 @@ from bs4 import BeautifulSoup
 import vx_database as store
 
 MAX_PAGES = int(os.getenv("MAX_PAGES", "30"))
-AGENT = "VaultXBot/1.0"
+AGENT = "FindoraaBot/1.0"
 pool = ThreadPoolExecutor(max_workers=1)
 pending = set()
 
